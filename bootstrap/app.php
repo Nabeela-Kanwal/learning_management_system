@@ -11,6 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/web.php',
             __DIR__.'/../routes/admin.php',
             __DIR__.'/../routes/instructor.php',
+            __DIR__.'/../routes/student.php',
+            __DIR__.'/../routes/api.php',
+
+
 
         ],
         commands: __DIR__.'/../routes/console.php',
