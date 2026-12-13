@@ -1,66 +1,28 @@
-{{-- resources/views/admin/roles/editRender.blade.php --}}
-{{ csrf_field() }}
-<div class="row">
-    <div class="col-12 mb-4">
-        <div class="form-group">
-            <label class="form-label">Name*</label>
-            <input required type="text" name="name" class="form-control" value="{{ $role->name }}" />
-            <input type="hidden" name="role_id" value="{{ $role->id }}">
+@extends('layout.adminapp')
+@section('content')
+    <div class="content-wrapper">
+        <div class="container-xxl flex-grow-1 container-p-y">
+            <h4 class="fw-bold py-3 mb-4">
+                <span class="text-muted fw-light">
+                    <a href="{{ route('admin.role.index') }}" class="text-muted">Roles</a> /
+                </span>
+                Edit Role
+            </h4>
+            <div class="row">
+                <div class="col-xxl">
+                    <div class="card mb-4">
+                        <div class="card-header d-flex align-items-center justify-content-between">
+                            <h5 class="mb-0">Edit Role</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="roleForm" method="POST" action="{{ route('admin.role.update', $role->id) }}">
+                            @method('PUT')
+                                @include('admin.role.form')
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-12">
-        <h5>Role Permissions</h5>
-        <!-- Permission table -->
-        <div class="table-responsive">
-            <table class="table table-flush-spacing">
-                <tbody>
-                    <tr>
-                        <td class="text-nowrap">Administrator Access <i class="bx bx-info-circle bx-xs"
-                                data-bs-toggle="tooltip" data-bs-placement="top"
-                                aria-label="Allows a full access to the system"
-                                data-bs-original-title="Allows a full access to the system"></i>
-                        </td>
-                        <td>
-                            <div class="form-check">
-                                <input class="form-check-input" onclick="reflectAll(this)" type="checkbox"
-                                    id="selectAll">
-                                <label class="form-check-label" for="selectAll">
-                                    Select All
-                                </label>
-                            </div>
-                        </td>
-                    </tr>
-                    @foreach ($permissions as $key => $permission_module)
-                        <tr>
-                            <td class="text-nowrap text-capitalize">{{ $key }}</td>
-                            @foreach ($permission_module as $permission)
-                                <td>
-                                    <div class="d-flex">
-                                        <div class="form-check me-3 me-lg-5">
-                                            <input class="form-check-input" type="checkbox"
-                                                onclick="permissionCheck(this, '{{ $permission->name }}');"
-                                                value="{{ $permission->id }}" data-permission="{{ $permission->name }}"
-                                                name="permissions[]"
-                                                {{ in_array($permission->id, $assignedIds) ? 'checked' : '' }}
-                                                id="{{ $permission->id }}-edit">
-                                            <label class="form-check-label text-capitalize"
-                                                for="{{ $permission->id }}-edit">
-                                                {{ str_replace('_', ' ', $permission->name) }}?
-                                            </label>
-                                        </div>
-                                    </div>
-                                </td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <!-- Permission table -->
-    </div>
-</div>
-<div class="modal-footer">
-    <button type="submit" class="btn btn-primary">Update</button>
-    <button type="reset" class="btn btn-label-secondary btn-reset" data-bs-dismiss="modal"
-        aria-label="Close">Cancel</button>
-</div>
+@endsection

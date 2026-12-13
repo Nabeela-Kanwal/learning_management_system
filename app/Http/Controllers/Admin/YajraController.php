@@ -7,6 +7,7 @@ use App\Models\Banner;
 use App\Models\Blog;
 use App\Models\Category;
 use App\Models\SubCategory;
+use App\Models\SwRole;
 use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\CourseService;
@@ -312,13 +313,15 @@ class YajraController extends Controller
         }
     }
 
-      public function yajra(Request $request)
+    public function getRoleData(Request $request)
     {
-        $roles = SwRole::where('module', 'like', 'user')->select('id', 'name');
-        return DataTables::of($roles)
+        return DataTables::of(SwRole::where('module', 'user')->select('id', 'name', 'created_at'))
+            ->editColumn('created_at', fn ($role) => $role->created_at?->format('d-m-Y') ?? '-')
             ->addColumn('action', function ($role) {
-                return '<button class="btn btn-sm btn-primary" onclick="getDetails(' . $role->id . ')">Edit</button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteRole(this, ' . $role->id . ')">Delete</button>';
+                return '<a class="text-primary me-2" title="Edit" aria-label="Edit role" href="'.e(route('admin.role.edit', $role->id)).'"><i class="bx bxs-show" aria-hidden="true"></i></a> '
+                    .'<form class="d-inline delete-role-form" method="POST" action="'.e(route('admin.role.destroy', $role->id)).'">'
+                    .csrf_field().method_field('DELETE')
+                    .'<button type="submit" class="btn p-0 border-0 text-danger" title="Delete" aria-label="Delete role"><i class="bx bx-trash" aria-hidden="true"></i></button></form>';
             })
             ->rawColumns(['action'])
             ->make(true);

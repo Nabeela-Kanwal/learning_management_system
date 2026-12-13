@@ -105,11 +105,12 @@ Route::middleware(['web', 'auth_guard:admin'])
 
         Route::prefix('role')->name('role.')->group(function () {
             Route::get('/', [RoleController::class, 'index'])->name('index');
-            Route::get('yajra', [YajraController::class, 'getCourseData'])->name('yajra');
+            Route::get('yajra', [YajraController::class, 'getRoleData'])->name('yajra');
             Route::get('create', [RoleController::class, 'create'])->name('create');
             Route::post('store', [RoleController::class, 'store'])->name('store');
             Route::get('{id}/edit', [RoleController::class, 'edit'])->whereNumber('id')->name('edit');
             Route::put('{id}', [RoleController::class, 'update'])->whereNumber('id')->name('update');
+            Route::delete('{id}', [RoleController::class, 'destroy'])->whereNumber('id')->name('destroy');
             Route::get('{id}', [RoleController::class, 'show'])->whereNumber('id')->name('show');
         });
 

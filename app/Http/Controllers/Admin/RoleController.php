@@ -6,76 +6,83 @@ use App\Http\Controllers\Controller;
 use App\Models\SwPermission;
 use App\Models\SwRole;
 use Illuminate\Http\Request;
-use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
     public function index()
     {
-        $permissions = SwPermission::where('role_module', 'like', 'user')->get(['id', 'name', 'module'])->groupBy('module');
-        return view("admin.roles.index", get_defined_vars());
+        return view('admin.role.index');
     }
 
-  
-
-    public function delete(Request $request)
+    public function create()
     {
-        SwRole::where("id", $request->id)->where('module', 'like', 'user')->delete();
-        return response()->json('done');
+        return view('admin.role.create', $this->formData(new SwRole));
     }
 
-    public function getRolePermissions($roleId)
+    public function store(Request $request)
     {
-        $role = SwRole::where('module', 'like', 'user')->with('permissions')->findOrFail($roleId);
-        $assignedIds = $role->permissions->pluck('id')->toArray();
-        $permissions = SwPermission::where('role_module', 'like', 'user')->get(['id', 'name', 'module'])->groupBy('module');
-        $html = view('admin.roles.editRender', compact('role', 'permissions', 'assignedIds'))->render();
-        return response()->json(['html' => $html]);
+        $data = $this->validated($request);
+        DB::transaction(function () use ($data) {
+            $role = SwRole::create(['name' => $data['name'], 'module' => 'user', 'guard_name' => 'web']);
+            $role->permissions()->sync($data['permissions'] ?? []);
+        });
+
+        return redirect()->route('admin.role.index')->with('success', 'Role successfully created.');
     }
 
-    public function add(Request $request)
+    public function edit(int $id)
     {
-        $validated = $request->validate([
-            'name' => 'required|max:255',
-            'permissions' => 'required|array',
-        ]);
-
-        $check = SwRole::where('name', $request->name)
-            ->where('module', 'user')
-            ->first();
-
-        if ($check) {
-            return response()->json(['message' => 'Role already registered'], 400);
-        }
-
-        $role = new SwRole();
-        $role->name = $request->name;
-        $role->guard_name = 'web';
-        $role->module = 'user';
-        $role->agency_id = null;
-        $role->save();
-
-        $role->permissions()->sync($request->permissions);
-
-        return response()->json(['message' => 'Role successfully registered!']);
+        return view('admin.role.edit', $this->formData($this->findRole($id)));
     }
 
-    public function edit(Request $request)
+    public function show(int $id)
     {
-        $rules = [
-            'role_id' => 'required',
-            'name' => 'required|max:255',
-            'permissions' => 'required|array',
+        $this->findRole($id);
+
+        return redirect()->route('admin.role.edit', $id);
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $role = $this->findRole($id);
+        $data = $this->validated($request, $role);
+        DB::transaction(function () use ($role, $data) {
+            $role->update(['name' => $data['name']]);
+            $role->permissions()->sync($data['permissions'] ?? []);
+        });
+
+        return redirect()->route('admin.role.index')->with('success', 'Role successfully updated.');
+    }
+
+    public function destroy(int $id)
+    {
+        $this->findRole($id)->delete();
+
+        return redirect()->route('admin.role.index')->with('success', 'Role successfully deleted.');
+    }
+
+    private function findRole(int $id): SwRole
+    {
+        return SwRole::where('module', 'user')->findOrFail($id);
+    }
+
+    private function formData(SwRole $role): array
+    {
+        return [
+            'role' => $role,
+            'permissions' => SwPermission::where('role_module', 'user')->where('guard_name', 'web')->orderBy('name')->get()->groupBy('module'),
+            'assignedIds' => $role->exists ? $role->permissions()->pluck('sw_permissions.id')->all() : [],
         ];
-        $validated = $request->validate($rules);
-        $check = SwRole::where("name", 'like', $request->name)->where('module', 'like', 'user')->where('id', '!=', $request->role_id)->first();
-        if (!empty($check)) {
-            return response()->json(['message' => "Role already registered"], 400);
-        }
-        $role = SwRole::where('module', 'like', 'user')->findOrFail($request->role_id);
-        $role->name = $request->name;
-        $role->save();
-        $role->permissions()->sync($request->permissions ?? [], true);
-        return response()->json(['message' => "Role successfully updated!"]);
+    }
+
+    private function validated(Request $request, ?SwRole $role = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique('sw_roles', 'name')->where('module', 'user')->ignore($role?->id)],
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => ['required', 'integer', 'distinct', Rule::exists('sw_permissions', 'id')->where('role_module', 'user')->where('guard_name', 'web')],
+        ]);
     }
 }
