@@ -20,7 +20,7 @@ class TestimonialTest extends TestCase
 
     private function admin(): void
     {
-        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1']), 'admin');
+        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1', 'is_super_admin' => true]), 'admin');
     }
 
     public function test_guests_cannot_manage_testimonials(): void

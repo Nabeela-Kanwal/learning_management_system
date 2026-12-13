@@ -50,12 +50,14 @@
                             <span class="align-middle">My Profile</span>
                         </a>
                     </li>
+                    @if(auth('admin')->user()->hasAdminPermission('setting_view'))
                     <li>
                         <a class="dropdown-item" href="{{ route('admin.setting.index') }}">
                             <i class="bx bx-cog me-2"></i>
                             <span class="align-middle">App Settings</span>
                         </a>
                     </li>
+                    @endif
                     <li>
                         <div class="dropdown-divider"></div>
                     </li>

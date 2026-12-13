@@ -4,8 +4,9 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
@@ -40,7 +41,34 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_super_admin' => 'boolean',
         ];
+    }
+
+    public function adminRole(): BelongsTo
+    {
+        return $this->belongsTo(SwRole::class, 'sw_role_id');
+    }
+
+    public function hasAdminPermission(string $permission): bool
+    {
+        if ($this->role !== 'admin' || (string) $this->status !== '1') {
+            return false;
+        }
+        if ($this->is_super_admin) {
+            return true;
+        }
+        $this->loadMissing('adminRole.permissions');
+
+        return $this->adminRole?->module === 'user'
+            && $this->adminRole?->guard_name === 'web'
+            && $this->adminRole->permissions->contains(fn ($item) => $item->name === $permission
+                && $item->role_module === 'user' && $item->guard_name === 'web');
+    }
+
+    public function canAssignAdminRole(SwRole $role): bool
+    {
+        return $this->is_super_admin || $role->permissions->every(fn ($permission) => $this->hasAdminPermission($permission->name));
     }
 
     public function courses(): HasMany

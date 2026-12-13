@@ -14,7 +14,7 @@ class AdminRoleTest extends TestCase
 
     private function admin(): void
     {
-        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1']), 'admin');
+        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1', 'is_super_admin' => true]), 'admin');
     }
 
     public function test_guests_cannot_manage_roles(): void
@@ -30,11 +30,11 @@ class AdminRoleTest extends TestCase
         $name = 'Role '.uniqid();
         $permission = SwPermission::create(['name' => 'courses_view_'.uniqid(), 'module' => 'courses', 'role_module' => 'user', 'guard_name' => 'web']);
         $this->get(route('admin.role.index'))->assertOk()->assertSee('rolesTable');
-        $this->get(route('admin.role.create'))->assertOk()->assertSee($permission->name);
+        $this->get(route('admin.role.create'))->assertOk()->assertSee(str_replace('_', ' ', $permission->name));
         $this->post(route('admin.role.store'), ['name' => $name, 'permissions' => [$permission->id]])->assertRedirect(route('admin.role.index'));
         $role = SwRole::where('name', $name)->firstOrFail();
         $this->assertSame([$permission->id], $role->permissions->modelKeys());
-        $this->getJson(route('admin.role.yajra', ['search' => ['value' => $name]]))->assertOk()->assertJsonPath('data.0.name', $name);
+        $this->getJson(route('admin.role.yajra', ['search' => ['value' => $name], 'columns' => [['data' => 'name', 'name' => 'name', 'searchable' => 'true']]]))->assertOk()->assertJsonPath('data.0.name', $name);
         $this->get(route('admin.role.edit', $role->id))->assertOk()->assertSee($name);
         $this->put(route('admin.role.update', $role->id), ['name' => $name.' changed'])->assertRedirect(route('admin.role.index'));
         $this->assertCount(0, $role->fresh()->permissions);

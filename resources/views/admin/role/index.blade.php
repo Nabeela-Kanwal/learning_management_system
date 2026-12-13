@@ -11,9 +11,11 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Roles</h5>
+                    @if(auth('admin')->user()->hasAdminPermission('role_create'))
                     <a href="{{ route('admin.role.create') }}" class="btn btn-primary">
                         <i class="bx bx-plus" aria-hidden="true"></i> Add Role
                     </a>
+                    @endif
                 </div>
                 <div class="card-body">
                     <div class="table-responsive text-nowrap">

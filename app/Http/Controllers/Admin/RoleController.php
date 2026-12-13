@@ -58,31 +58,40 @@ class RoleController extends Controller
 
     public function destroy(int $id)
     {
-        $this->findRole($id)->delete();
+        $role = $this->findRole($id);
+        abort_if(\App\Models\User::where('sw_role_id', $id)->exists(), 422, 'This role is assigned to admin users. Reassign them before deleting it.');
+        $role->delete();
 
         return redirect()->route('admin.role.index')->with('success', 'Role successfully deleted.');
     }
 
     private function findRole(int $id): SwRole
     {
-        return SwRole::where('module', 'user')->findOrFail($id);
+        $role = SwRole::where('module', 'user')->where('guard_name', 'web')->findOrFail($id);
+        abort_unless(auth('admin')->user()->canAssignAdminRole($role), 403);
+
+        return $role;
     }
 
     private function formData(SwRole $role): array
     {
         return [
             'role' => $role,
-            'permissions' => SwPermission::where('role_module', 'user')->where('guard_name', 'web')->orderBy('name')->get()->groupBy('module'),
+            'permissions' => SwPermission::where('role_module', 'user')->where('guard_name', 'web')->orderBy('name')->get()->filter(fn ($permission) => auth('admin')->user()->hasAdminPermission($permission->name))->groupBy('module'),
             'assignedIds' => $role->exists ? $role->permissions()->pluck('sw_permissions.id')->all() : [],
         ];
     }
 
     private function validated(Request $request, ?SwRole $role = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('sw_roles', 'name')->where('module', 'user')->ignore($role?->id)],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['required', 'integer', 'distinct', Rule::exists('sw_permissions', 'id')->where('role_module', 'user')->where('guard_name', 'web')],
         ]);
+        $permissions = SwPermission::whereIn('id', $data['permissions'] ?? [])->get();
+        abort_unless($permissions->every(fn ($permission) => auth('admin')->user()->hasAdminPermission($permission->name)), 403);
+
+        return $data;
     }
 }

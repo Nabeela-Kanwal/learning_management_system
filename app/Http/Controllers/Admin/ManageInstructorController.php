@@ -32,7 +32,7 @@ class ManageInstructorController extends Controller
 
     public function edit($id)
     {
-        $instructor = User::findOrFail($id);
+        $instructor = User::where('role', 'instructor')->findOrFail($id);
 
         return view('admin.instructor.edit', compact('instructor'));
     }
@@ -54,7 +54,7 @@ class ManageInstructorController extends Controller
     public function destroy(Request $request)
     {
         $id = $request->id;
-        $instructor = User::findOrFail($id);
+        $instructor = User::where('role', 'instructor')->findOrFail($id);
         $instructor->delete();
 
         return response()->json(['success', 'Instructor deleted successfully.']);

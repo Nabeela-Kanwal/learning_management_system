@@ -315,13 +315,24 @@ class YajraController extends Controller
 
     public function getRoleData(Request $request)
     {
-        return DataTables::of(SwRole::where('module', 'user')->select('id', 'name', 'created_at'))
+        return DataTables::of(SwRole::where('module', 'user')->where('guard_name', 'web')->with('permissions')->select('id', 'name', 'created_at'))
             ->editColumn('created_at', fn ($role) => $role->created_at?->format('d-m-Y') ?? '-')
             ->addColumn('action', function ($role) {
-                return '<a class="text-primary me-2" title="Edit" aria-label="Edit role" href="'.e(route('admin.role.edit', $role->id)).'"><i class="bx bxs-show" aria-hidden="true"></i></a> '
-                    .'<form class="d-inline delete-role-form" method="POST" action="'.e(route('admin.role.destroy', $role->id)).'">'
-                    .csrf_field().method_field('DELETE')
-                    .'<button type="submit" class="btn p-0 border-0 text-danger" title="Delete" aria-label="Delete role"><i class="bx bx-trash" aria-hidden="true"></i></button></form>';
+                $actor = auth('admin')->user();
+                if (! $actor->canAssignAdminRole($role)) {
+                    return '';
+                }
+                $actions = '';
+                if ($actor->hasAdminPermission('role_edit')) {
+                    $actions .= '<a class="text-primary me-2" title="Edit" aria-label="Edit role" href="'.e(route('admin.role.edit', $role->id)).'"><i class="bx bxs-show" aria-hidden="true"></i></a> ';
+                }
+                if ($actor->hasAdminPermission('role_delete')) {
+                    $actions .= '<form class="d-inline delete-role-form" method="POST" action="'.e(route('admin.role.destroy', $role->id)).'">'
+                        .csrf_field().method_field('DELETE')
+                        .'<button type="submit" class="btn p-0 border-0 text-danger" title="Delete" aria-label="Delete role"><i class="bx bx-trash" aria-hidden="true"></i></button></form>';
+                }
+
+                return $actions;
             })
             ->rawColumns(['action'])
             ->make(true);

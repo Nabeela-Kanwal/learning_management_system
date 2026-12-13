@@ -29,7 +29,7 @@ class AdminCourseTest extends TestCase
         ]);
         $category = \App\Models\Category::create(['name' => 'Course test category', 'slug' => 'course-test-'.uniqid()]);
         $subcategory = \App\Models\SubCategory::create(['name' => 'Course test subcategory', 'slug' => 'course-test-'.uniqid(), 'category_id' => $category->id]);
-        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1']), 'admin');
+        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1', 'is_super_admin' => true]), 'admin');
         $this->get(route('admin.courses.create'))->assertOk()->assertSee($instructor->email);
         $this->post(route('admin.courses.store'), [])->assertSessionHasErrors(['course_title', 'category_id', 'instructor_id']);
         $data = [
@@ -63,7 +63,7 @@ class AdminCourseTest extends TestCase
             'category_id' => 0, 'subcategory_id' => 0,
             'course_description' => '<script>alert(1)</script><p>Course description</p>',
         ]);
-        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1']), 'admin');
+        $this->actingAs(new User(['id' => 1, 'name' => 'Admin', 'role' => 'admin', 'status' => '1', 'is_super_admin' => true]), 'admin');
         $this->get(route('admin.courses.index'))->assertOk()->assertSee('Instructor');
         $this->get(route('admin.courses.show', $course->id))->assertOk()
             ->assertSee($instructor->name)->assertSee($instructor->email)

@@ -20,8 +20,12 @@ class AuthController extends Controller
                 return back()->with('error', 'Login Failure');
             }
 
-            $credentials = $request->only('email', 'password');
+            $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+            $credentials['role'] = 'admin';
+            $credentials['status'] = '1';
             if (Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
+                $request->session()->regenerate();
+
                 return redirect()->route('admin.dashboard');
             }
 

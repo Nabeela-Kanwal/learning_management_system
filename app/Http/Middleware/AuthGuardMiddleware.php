@@ -19,6 +19,10 @@ class AuthGuardMiddleware
             return redirect()->route($guard.'.login');
         }
 
+        if ($guard === 'admin' && auth($guard)->user()->role !== 'admin') {
+            abort(403);
+        }
+
         return $next($request);
     }
 }
