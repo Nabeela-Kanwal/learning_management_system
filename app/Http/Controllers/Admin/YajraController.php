@@ -311,4 +311,16 @@ class YajraController extends Controller
                 ->make(true);
         }
     }
+
+      public function yajra(Request $request)
+    {
+        $roles = SwRole::where('module', 'like', 'user')->select('id', 'name');
+        return DataTables::of($roles)
+            ->addColumn('action', function ($role) {
+                return '<button class="btn btn-sm btn-primary" onclick="getDetails(' . $role->id . ')">Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteRole(this, ' . $role->id . ')">Delete</button>';
+            })
+            ->rawColumns(['action'])
+            ->make(true);
+    }
 }
