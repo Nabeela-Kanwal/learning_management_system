@@ -17,9 +17,8 @@
             </a>
         </li>
         @if (auth('admin')->user()->hasAdminPermission('user_view')
-            || auth('admin')->user()->hasAdminPermission('instructor_view')
-            || auth('admin')->user()->hasAdminPermission('role_view'))
-            <li class="menu-item {{ request()->routeIs('admin.user.*', 'admin.instructor.*', 'admin.role.*') ? 'active open' : '' }}">
+            || auth('admin')->user()->hasAdminPermission('instructor_view'))
+            <li class="menu-item {{ request()->routeIs('admin.user.*', 'admin.instructor.*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                     <i class="menu-icon tf-icons bx bx-group" aria-hidden="true"></i>
                     <div>User Management</div>
@@ -41,15 +40,16 @@
                             </a>
                         </li>
                     @endif
-                    @if (auth('admin')->user()->hasAdminPermission('role_view'))
-                        <li class="menu-item {{ request()->routeIs('admin.role.*') ? 'active' : '' }}">
-                            <a href="{{ route('admin.role.index') }}" class="menu-link">
-                                <i class="menu-icon tf-icons bx bx-shield-quarter" aria-hidden="true"></i>
-                                <div>Roles & Permissions</div>
-                            </a>
-                        </li>
-                    @endif
                 </ul>
+            </li>
+        @endif
+
+        @if (auth('admin')->user()->hasAdminPermission('role_view'))
+            <li class="menu-item {{ request()->routeIs('admin.role.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.role.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-shield-quarter" aria-hidden="true"></i>
+                    <div>Roles & Permissions</div>
+                </a>
             </li>
         @endif
 
